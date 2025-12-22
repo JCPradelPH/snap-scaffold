@@ -24,7 +24,7 @@ function getExpectedStoryPath(componentPath) {
 }
 
 function generateStoryStub(componentPath, componentName) {
-  const relativePath = componentPath.replace(projectRoot + "/", "").replace(/\.tsx?$/, "");
+  const relativePath = componentPath.replace(`${projectRoot}/`, "").replace(/\.tsx?$/, "");
 
   // Convert relative path to import path (remove .tsx extension)
   const importPath = relativePath.replace(/\.tsx?$/, "");

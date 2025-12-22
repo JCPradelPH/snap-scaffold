@@ -682,10 +682,76 @@ Add scripts:
 
 ### Pre-push
 `.husky/pre-push` must run:
-- `pnpm biome check .`
+- `pnpm lint` (which runs `biome check .`)
 - Optionally `pnpm build` (you may include, but keep it fast; Biome is mandatory)
 
-**IMPORTANT**: The pre-push hook should also include PATH setup logic (same as pre-commit) to ensure pnpm is available.
+**CRITICAL**: The pre-push hook must use the same PATH setup and error handling as pre-commit:
+1. Use `set +e` at the start to prevent premature exits
+2. Wrap shell profile sourcing in subshells with `|| true` to prevent errors from affecting the script
+3. Use a `run_pnpm` function for consistent error handling
+4. Fail the push if biome check finds errors
+
+**IMPORTANT**: The pre-push hook should include PATH setup logic (same as pre-commit) to ensure pnpm is available:
+```bash
+#!/usr/bin/env sh
+set +e  # Don't exit on error immediately - we'll handle errors ourselves
+. "$(dirname -- "$0")/_/husky.sh"
+
+# Ensure pnpm is available in PATH
+# Try to source common shell profiles to get pnpm in PATH
+# Source in main shell context (not subshell) so PATH changes persist
+if [ -f "$HOME/.nvm/nvm.sh" ]; then
+  . "$HOME/.nvm/nvm.sh" 2>/dev/null || true
+fi
+if [ -f "$HOME/.zshrc" ]; then
+  . "$HOME/.zshrc" 2>/dev/null || true
+fi
+if [ -f "$HOME/.bash_profile" ]; then
+  . "$HOME/.bash_profile" 2>/dev/null || true
+fi
+if [ -f "$HOME/.profile" ]; then
+  . "$HOME/.profile" 2>/dev/null || true
+fi
+
+# Try to find pnpm in common locations if not in PATH
+if ! command -v pnpm >/dev/null 2>&1; then
+  # Check nvm node versions for pnpm
+  if [ -d "$HOME/.nvm/versions/node" ]; then
+    for node_dir in "$HOME/.nvm/versions/node"/*/bin; do
+      if [ -f "$node_dir/pnpm" ]; then
+        export PATH="$node_dir:$PATH"
+        break
+      fi
+    done
+  fi
+fi
+
+# Function to run pnpm command with error handling
+run_pnpm() {
+  local cmd="$1"
+  local exit_code=0
+  
+  if command -v pnpm >/dev/null 2>&1; then
+    pnpm "$cmd" || exit_code=$?
+  elif command -v npx >/dev/null 2>&1; then
+    npx pnpm "$cmd" || exit_code=$?
+  else
+    echo "Error: pnpm not found. Please ensure pnpm is installed and in PATH." >&2
+    return 1
+  fi
+  
+  return $exit_code
+}
+
+# Run biome check (this should fail the push if there are linting errors)
+echo "Running biome check..."
+if ! run_pnpm "lint"; then
+  echo "Error: biome check failed. Please fix the errors above and try again." >&2
+  exit 1
+fi
+
+set -e  # Re-enable exit on error for the rest of the script
+```
 
 ### Pre-commit
 `.husky/pre-commit` must run:
@@ -694,9 +760,16 @@ Add scripts:
 
 **CRITICAL**: Husky runs hooks with `sh -e` which exits immediately on any error. The hook must:
 1. Use `set +e` at the start to prevent premature exits
-2. Wrap shell profile sourcing in subshells with `|| true` to prevent errors from affecting the script
-3. Handle errors explicitly for each command
-4. Re-enable `set -e` at the end if needed
+2. Source shell profiles in the main shell context (not subshells) so PATH changes persist, with `|| true` to prevent errors from stopping execution
+3. Specifically handle nvm (Node Version Manager) by sourcing `$HOME/.nvm/nvm.sh` first
+4. Search for pnpm in common nvm locations if not found in PATH
+5. Handle errors explicitly for each command
+6. Re-enable `set -e` at the end if needed
+
+**CRITICAL PATH ISSUE**: When pnpm is installed via nvm, sourcing shell profiles in subshells won't update PATH in the parent shell. The hook must:
+- Source profiles in the main shell context (not `(...) || true` subshells)
+- Use `set +e` to prevent errors from stopping execution
+- Explicitly check nvm node version directories for pnpm if not found in PATH
 
 **IMPORTANT**: The pre-commit hook should include PATH setup logic and proper error handling:
 - `ensure:stories` should warn if there are issues but not fail the commit (stories will be created on next commit)
@@ -709,10 +782,32 @@ set +e  # Don't exit on error immediately - we'll handle errors ourselves
 
 # Ensure pnpm is available in PATH
 # Try to source common shell profiles to get pnpm in PATH
-# Use subshells to prevent any errors from affecting the main script
-(if [ -f "$HOME/.zshrc" ]; then . "$HOME/.zshrc" 2>/dev/null; fi) || true
-(if [ -f "$HOME/.bash_profile" ]; then . "$HOME/.bash_profile" 2>/dev/null; fi) || true
-(if [ -f "$HOME/.profile" ]; then . "$HOME/.profile" 2>/dev/null; fi) || true
+# Source in main shell context (not subshell) so PATH changes persist
+if [ -f "$HOME/.nvm/nvm.sh" ]; then
+  . "$HOME/.nvm/nvm.sh" 2>/dev/null || true
+fi
+if [ -f "$HOME/.zshrc" ]; then
+  . "$HOME/.zshrc" 2>/dev/null || true
+fi
+if [ -f "$HOME/.bash_profile" ]; then
+  . "$HOME/.bash_profile" 2>/dev/null || true
+fi
+if [ -f "$HOME/.profile" ]; then
+  . "$HOME/.profile" 2>/dev/null || true
+fi
+
+# Try to find pnpm in common locations if not in PATH
+if ! command -v pnpm >/dev/null 2>&1; then
+  # Check nvm node versions for pnpm
+  if [ -d "$HOME/.nvm/versions/node" ]; then
+    for node_dir in "$HOME/.nvm/versions/node"/*/bin; do
+      if [ -f "$node_dir/pnpm" ]; then
+        export PATH="$node_dir:$PATH"
+        break
+      fi
+    done
+  fi
+fi
 
 # Function to run pnpm command with error handling
 run_pnpm() {

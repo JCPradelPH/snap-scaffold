@@ -1,8 +1,13 @@
 #!/usr/bin/env sh
+set +e  # Don't exit on error immediately - we'll handle errors ourselves
 . "$(dirname -- "$0")/_/husky.sh"
 
 # Ensure pnpm is available in PATH
 # Try to source common shell profiles to get pnpm in PATH
+# Source in main shell context (not subshell) so PATH changes persist
+if [ -f "$HOME/.nvm/nvm.sh" ]; then
+  . "$HOME/.nvm/nvm.sh" 2>/dev/null || true
+fi
 if [ -f "$HOME/.zshrc" ]; then
   . "$HOME/.zshrc" 2>/dev/null || true
 fi
@@ -13,13 +18,42 @@ if [ -f "$HOME/.profile" ]; then
   . "$HOME/.profile" 2>/dev/null || true
 fi
 
-# Try to use pnpm directly, fallback to npx pnpm
-if command -v pnpm >/dev/null 2>&1; then
-  pnpm biome check .
-elif command -v npx >/dev/null 2>&1; then
-  npx pnpm biome check .
-else
-  echo "Error: pnpm not found. Please ensure pnpm is installed and in PATH."
+# Try to find pnpm in common locations if not in PATH
+if ! command -v pnpm >/dev/null 2>&1; then
+  # Check nvm node versions for pnpm
+  if [ -d "$HOME/.nvm/versions/node" ]; then
+    for node_dir in "$HOME/.nvm/versions/node"/*/bin; do
+      if [ -f "$node_dir/pnpm" ]; then
+        export PATH="$node_dir:$PATH"
+        break
+      fi
+    done
+  fi
+fi
+
+# Function to run pnpm command with error handling
+run_pnpm() {
+  local cmd="$1"
+  local exit_code=0
+  
+  if command -v pnpm >/dev/null 2>&1; then
+    pnpm "$cmd" || exit_code=$?
+  elif command -v npx >/dev/null 2>&1; then
+    npx pnpm "$cmd" || exit_code=$?
+  else
+    echo "Error: pnpm not found. Please ensure pnpm is installed and in PATH." >&2
+    return 1
+  fi
+  
+  return $exit_code
+}
+
+# Run biome check (this should fail the push if there are linting errors)
+echo "Running biome check..."
+if ! run_pnpm "lint"; then
+  echo "Error: biome check failed. Please fix the errors above and try again." >&2
   exit 1
 fi
+
+set -e  # Re-enable exit on error for the rest of the script
 
