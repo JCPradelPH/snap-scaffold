@@ -664,6 +664,13 @@ Behavior:
   - `storybook/missing-stories.generated.md`
   - List newly created story stubs (or missing ones if generation fails)
 
+**IMPORTANT**: The `storybook/missing-stories.generated.md` file is a generated report and should NOT be committed to git. Add it to `.gitignore`:
+```
+# storybook
+storybook-static
+storybook/missing-stories.generated.md
+```
+
 Make sure this script is idempotent and safe.
 
 Add scripts:
@@ -940,6 +947,7 @@ After generating, ensure these exist:
 - `scripts/storybook/ensure-stories.mjs`
 - `biome.json`, `.prettierrc`
 - `.cursorrules`
+- `.gitignore` (must include `storybook/missing-stories.generated.md`)
 - `README.md`
 
 Generate all files and code now.
