@@ -1,5 +1,5 @@
+import { Box, Paper } from "@mui/material";
 import { styled } from "@mui/material/styles";
-import { Paper, Box } from "@mui/material";
 
 export const StyledPaper = styled(Paper)(({ theme }) => ({
   padding: theme.spacing(3),
@@ -20,4 +20,3 @@ export const StyledButtonContainer = styled(Box)(({ theme }) => ({
   display: "flex",
   justifyContent: "flex-end",
 }));
-

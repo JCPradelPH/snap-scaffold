@@ -5,4 +5,3 @@ export interface AuthRepository {
   logout(): Promise<void>;
   getCurrentUser(): Promise<User | null>;
 }
-

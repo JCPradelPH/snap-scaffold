@@ -27,4 +27,3 @@ export const CustomMessage: Story = {
     message: "Failed to load data. Please try again.",
   },
 };
-

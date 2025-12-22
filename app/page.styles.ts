@@ -1,5 +1,5 @@
-import { styled } from "@mui/material/styles";
 import { Box } from "@mui/material";
+import { styled } from "@mui/material/styles";
 
 export const StyledContainer = styled(Box)(({ theme }) => ({
   display: "flex",
@@ -16,4 +16,3 @@ export const StyledButtonContainer = styled(Box)(({ theme }) => ({
   gap: theme.spacing(2),
   marginTop: theme.spacing(3),
 }));
-

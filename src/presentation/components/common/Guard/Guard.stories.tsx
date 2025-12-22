@@ -15,4 +15,3 @@ export const Default: Story = {
     children: <div>Protected content</div>,
   },
 };
-

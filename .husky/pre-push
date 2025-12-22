@@ -1,5 +1,25 @@
 #!/usr/bin/env sh
 . "$(dirname -- "$0")/_/husky.sh"
 
-pnpm biome check .
+# Ensure pnpm is available in PATH
+# Try to source common shell profiles to get pnpm in PATH
+if [ -f "$HOME/.zshrc" ]; then
+  . "$HOME/.zshrc" 2>/dev/null || true
+fi
+if [ -f "$HOME/.bash_profile" ]; then
+  . "$HOME/.bash_profile" 2>/dev/null || true
+fi
+if [ -f "$HOME/.profile" ]; then
+  . "$HOME/.profile" 2>/dev/null || true
+fi
+
+# Try to use pnpm directly, fallback to npx pnpm
+if command -v pnpm >/dev/null 2>&1; then
+  pnpm biome check .
+elif command -v npx >/dev/null 2>&1; then
+  npx pnpm biome check .
+else
+  echo "Error: pnpm not found. Please ensure pnpm is installed and in PATH."
+  exit 1
+fi
 

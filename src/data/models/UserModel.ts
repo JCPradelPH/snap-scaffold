@@ -21,4 +21,3 @@ export function toDomain(data: UserModelData): User {
     email: data.email,
   };
 }
-

@@ -1,9 +1,6 @@
 const config = {
   stories: ["../src/presentation/components/**/*.stories.@(js|jsx|mjs|ts|tsx)"],
-  addons: [
-    "@storybook/addon-essentials",
-    "@storybook/addon-interactions",
-  ],
+  addons: ["@storybook/addon-essentials", "@storybook/addon-interactions"],
   framework: {
     name: "@storybook/react-webpack5",
     options: {},
@@ -32,12 +29,10 @@ const config = {
     // Find and update all rules that handle TypeScript files
     rules.forEach((rule: any) => {
       if (
-        rule &&
-        rule.test &&
+        rule?.test &&
         (typeof rule.test === "string"
           ? rule.test.includes("tsx?") || rule.test.includes("ts")
-          : rule.test.toString().includes("tsx?") ||
-            rule.test.toString().includes("ts"))
+          : rule.test.toString().includes("tsx?") || rule.test.toString().includes("ts"))
       ) {
         // Find babel-loader in the rule
         if (rule.use && Array.isArray(rule.use)) {
@@ -46,8 +41,7 @@ const config = {
               loader &&
               (typeof loader === "string"
                 ? loader.includes("babel")
-                : loader.loader?.includes("babel") ||
-                  loader === "babel-loader")
+                : loader.loader?.includes("babel") || loader === "babel-loader")
           );
           if (babelLoader && typeof babelLoader === "object") {
             babelLoader.options = babelLoader.options || {};
@@ -57,7 +51,7 @@ const config = {
               ["@babel/preset-react", { runtime: "automatic" }],
             ];
           }
-        } else if (rule.loader && rule.loader.includes("babel")) {
+        } else if (rule.loader?.includes("babel")) {
           // Handle single loader case
           rule.options = rule.options || {};
           rule.options.presets = [
@@ -73,8 +67,7 @@ const config = {
     // Add a rule if TypeScript files aren't being handled
     const hasTsRule = rules.some(
       (rule: any) =>
-        rule &&
-        rule.test &&
+        rule?.test &&
         (typeof rule.test === "string"
           ? rule.test.includes("tsx?")
           : rule.test.toString().includes("tsx?"))
@@ -112,7 +105,7 @@ const config = {
 
     // Add plugin to resolve .js imports to .ts/.tsx files
     config.plugins = config.plugins || [];
-    
+
     // Use NormalModuleReplacementPlugin to handle .js -> .ts/.tsx resolution
     // This allows imports like './Component.js' to resolve to './Component.tsx'
     config.plugins.push(
@@ -125,7 +118,7 @@ const config = {
         // Try to resolve .tsx first, then .ts
         const tsxPath = resource.request.replace(/\.js$/, ".tsx");
         const tsPath = resource.request.replace(/\.tsx$/, ".ts").replace(/\.js$/, ".ts");
-        
+
         // Get the full path
         const context = resource.context;
         const tsxFullPath = path.resolve(context, tsxPath);
@@ -149,4 +142,3 @@ const config = {
   },
 };
 export default config;
-

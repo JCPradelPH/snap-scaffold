@@ -7,13 +7,7 @@
   },
   "files": {
     "ignoreUnknown": false,
-    "ignore": [
-      "node_modules/**",
-      ".next/**",
-      "storybook-static/**",
-      "dist/**",
-      "build/**"
-    ]
+    "ignore": ["node_modules/**", ".next/**", "storybook-static/**", "dist/**", "build/**"]
   },
   "formatter": {
     "enabled": true,
@@ -62,4 +56,3 @@
     }
   ]
 }
-

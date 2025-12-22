@@ -1,6 +1,6 @@
 "use client";
 
-import { CircularProgress, Box } from "@mui/material";
+import { Box, CircularProgress } from "@mui/material";
 import { StyledContainer } from "./LoadingState.styles";
 
 export function LoadingState() {
@@ -10,4 +10,3 @@ export function LoadingState() {
     </StyledContainer>
   );
 }
-

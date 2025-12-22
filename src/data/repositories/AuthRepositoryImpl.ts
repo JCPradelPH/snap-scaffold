@@ -1,5 +1,5 @@
-import type { AuthRepository } from "../../domain/repositories/AuthRepository";
 import type { User } from "../../domain/entities/User";
+import type { AuthRepository } from "../../domain/repositories/AuthRepository";
 import { AuthLocalDataSource } from "../datasources/AuthLocalDataSource";
 
 export class AuthRepositoryImpl implements AuthRepository {
@@ -21,4 +21,3 @@ export class AuthRepositoryImpl implements AuthRepository {
     return this.dataSource.getCurrentUser();
   }
 }
-

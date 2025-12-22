@@ -1,7 +1,7 @@
-import { ThemeProvider } from "@mui/material/styles";
 import CssBaseline from "@mui/material/CssBaseline";
-import { appTheme } from "./AppTheme";
+import { ThemeProvider } from "@mui/material/styles";
 import type { ComponentType } from "react";
+import { appTheme } from "./AppTheme";
 
 export const StorybookThemeDecorator = (Story: ComponentType) => {
   return (
@@ -11,4 +11,3 @@ export const StorybookThemeDecorator = (Story: ComponentType) => {
     </ThemeProvider>
   );
 };
-

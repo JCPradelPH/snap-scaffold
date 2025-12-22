@@ -1,6 +1,6 @@
+import type { User } from "../../domain/entities/User";
 import type { UserModelData } from "../models/UserModel";
 import { toDomain } from "../models/UserModel";
-import type { User } from "../../domain/entities/User";
 
 const STORAGE_KEY = "mock_user";
 
@@ -49,4 +49,3 @@ export class AuthLocalDataSource {
     }
   }
 }
-

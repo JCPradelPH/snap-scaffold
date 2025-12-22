@@ -1,7 +1,7 @@
 "use client";
 
-import { AppBar, Toolbar, Typography, Container } from "@mui/material";
-import { StyledAppBar, StyledToolbar, StyledContainer } from "./AppShell.styles";
+import { AppBar, Container, Toolbar, Typography } from "@mui/material";
+import { StyledAppBar, StyledContainer, StyledToolbar } from "./AppShell.styles";
 
 interface AppShellProps {
   children: React.ReactNode;
@@ -22,4 +22,3 @@ export function AppShell({ children, title = "App" }: AppShellProps) {
     </>
   );
 }
-

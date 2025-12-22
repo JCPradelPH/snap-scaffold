@@ -1,10 +1,10 @@
 "use client";
 
-import { useEffect } from "react";
 import { useRouter } from "next/navigation";
+import { useEffect } from "react";
 import { useAuthStore } from "../../../state/auth/authStore";
-import { LoadingState } from "../LoadingState/LoadingState";
 import { ErrorState } from "../ErrorState/ErrorState";
+import { LoadingState } from "../LoadingState/LoadingState";
 
 interface GuardProps {
   children: React.ReactNode;
@@ -38,4 +38,3 @@ export function Guard({ children }: GuardProps) {
 
   return <>{children}</>;
 }
-

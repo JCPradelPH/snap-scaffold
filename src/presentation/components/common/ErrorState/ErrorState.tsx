@@ -16,4 +16,3 @@ export function ErrorState({ message = "An error occurred" }: ErrorStateProps) {
     </StyledContainer>
   );
 }
-

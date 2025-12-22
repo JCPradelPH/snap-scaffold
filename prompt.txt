@@ -1,0 +1,840 @@
+# Next.js + React (App Router) Clean Architecture Scaffold — Cursor / Make-Agent Prompt
+
+You are **Cursor** (or an autonomous code generator) and you must **scaffold a layer-first Clean Architecture** structure in the **EXISTING project directory** (do NOT create a new subdirectory). Add **MUI**, **Biome**, **Prettier**, **Husky**, and **Storybook** configuration to the current project.
+
+This scaffold must include:
+- Layer-first Clean Architecture folder structure (core / data / domain / presentation)
+- A **mock login** flow (no real auth provider) and a protected dashboard page
+- **MUI theming** in a dedicated theme file + ThemeProvider wiring
+- **NO inline styling**:
+  - DO NOT use `style={{...}}`
+  - DO NOT use MUI `sx={{...}}`
+  - Styling must be via `styled()` components and/or CSS Modules
+  - For HTML form elements, use `styled("form")` directly instead of `styled(Box)` with `component="form"` to avoid TypeScript errors
+  - Only include `theme` parameter in styled components when actually using it: `styled(Component)({...})` for static styles, `styled(Component)(({ theme }) => ({...}))` when using theme values
+- Best-practice **state management** with clear separation of UI vs state vs business logic
+- **Biome** as the primary linter/formatter (and also install Prettier)
+- **Husky**:
+  - `pre-push`: run Biome checks (and fail if errors)
+  - `pre-commit`: detect components missing Storybook stories and generate stubs and/or a report file
+- **Storybook** configured for component documentation
+- **NO Next.js API Routes / Route Handlers** for app data requests
+- Generate:
+  - `.cursorrules` (Cursor rules file)
+  - `README.md`
+
+You must output working code (TypeScript) with a runnable app.
+
+**CRITICAL**: All files and folders must be created in the CURRENT project directory. Do NOT create a new subdirectory or nested project. Work directly in the existing project root.
+
+---
+
+## 0) Tooling choices (must follow)
+- Package manager: **pnpm**
+- Next.js: **15.x** (use version 15 for Storybook compatibility)
+- App Router: **enabled**
+- TypeScript: **enabled**
+- ESLint: can exist as default, BUT Biome is the primary tool. You may disable ESLint in `next.config.js` build if needed.
+- Styling: MUI `styled()` + CSS Modules only
+- State management: **Zustand** (client-side only) + optional **TanStack Query** for server data access patterns (mocked here)
+- Testing: not required beyond Storybook (but scripts must be ready)
+
+---
+
+## 1) Initialize project in current directory
+**IMPORTANT**: This scaffold adds to the EXISTING project directory. Do NOT create a new subdirectory.
+
+If Next.js is not already initialized, run:
+```bash
+pnpm init
+pnpm add next@15 react@19 react-dom@19 typescript @types/node @types/react @types/react-dom
+```
+
+Add dependencies:
+```bash
+pnpm add next@15 react@19 react-dom@19
+pnpm add @mui/material @mui/icons-material @emotion/react @emotion/styled
+pnpm add zustand
+pnpm add -D @biomejs/biome prettier husky lint-staged
+pnpm add -D storybook@^8.6.15 @storybook/react-webpack5@^8.6.15 @storybook/addon-essentials@^8.6.15 @storybook/addon-interactions@^8.6.15 @storybook/test@^8.6.15
+pnpm add -D eslint-config-next@15 @babel/preset-typescript @babel/preset-react babel-loader @babel/core
+pnpm add -D typescript @types/node @types/react @types/react-dom
+```
+
+Create Next.js configuration files if they don't exist:
+- `next.config.ts` (or `.js`)
+- `tsconfig.json`
+- `src/presentation/app/layout.tsx` (root layout)
+
+**CRITICAL**: Next.js App Directory Setup:
+- Next.js expects the app directory at `app/` or `src/app/`, but architecture requires `src/presentation/app/`
+- **Solution**: Copy `src/presentation/app/` to `app/` at project root (or use symlink, but copying is more reliable)
+- Configure `tsconfig.json` paths: `"@/*": ["./src/*"]` to match webpack alias in `next.config.ts`
+- All imports in the `app/` directory must use `@/presentation/...` alias instead of relative paths
+- Example: `import { ThemeRegistry } from "@/presentation/theme/ThemeRegistry"` (not `../theme/ThemeRegistry`)
+- This allows Next.js to find the app directory while maintaining Clean Architecture structure
+- **CRITICAL**: Pages that import `.styles.ts` files using MUI `styled()` MUST have `"use client"` directive
+  - MUI `styled()` is a client-side function and cannot be executed on the server
+  - Server components cannot import client-side styled components
+  - Solution: Add `"use client"` at the top of any page that imports styled component files
+
+**IMPORTANT**: Remove Tailwind CSS configuration if it exists:
+- Remove `@tailwindcss/postcss` and `tailwindcss` from `package.json` dependencies
+- Update `postcss.config.mjs` to remove Tailwind plugin (set `plugins: {}`)
+- Remove any `tailwind.config.*` files
+- Clean up `globals.css` to remove Tailwind-specific CSS variables (use simple CSS reset instead)
+- This project uses MUI for styling, NOT Tailwind CSS
+
+Initialize Biome:
+```bash
+pnpm biome init
+```
+
+Initialize Storybook:
+```bash
+pnpm storybook init --type react_webpack5
+```
+
+**IMPORTANT**: 
+- Use `@storybook/react-webpack5` instead of `@storybook/nextjs` to avoid webpack plugin conflicts
+- After `pnpm storybook init`, immediately run: `rm -rf src/stories` (example stories cause webpack conflicts)
+- Update `.storybook/main.ts` to use `@storybook/react-webpack5` framework and stories path: `["../src/presentation/components/**/*.stories.@(js|jsx|mjs|ts|tsx)"]`
+
+Initialize Husky (if not already initialized):
+```bash
+git init  # Only if git is not initialized
+pnpm dlx husky-init && pnpm install
+```
+
+**NOTE**: If Husky is already set up, skip this step.
+
+**CRITICAL**: All Husky hooks MUST use `pnpm` commands, NOT `npm`. The project uses pnpm as the package manager, and hooks will fail if they try to use npm commands.
+
+---
+
+## 2) Folder structure (layer-first Clean Architecture)
+Create these folders (in `src/`):
+
+```
+src/
+  core/
+    config/
+    errors/
+    types/
+    utils/
+
+  domain/
+    entities/
+    repositories/
+    usecases/
+
+  data/
+    datasources/
+    models/
+    repositories/
+
+  presentation/
+    app/                (Next.js App Router)
+      (auth)/
+        login/
+          page.tsx
+      (protected)/
+        dashboard/
+          page.tsx
+      layout.tsx
+      page.tsx
+
+    components/
+      layout/
+      auth/
+      common/
+
+    state/
+      auth/
+
+    theme/
+      AppTheme.ts
+      ThemeRegistry.tsx
+
+    styles/
+      globals.css
+```
+
+Rules:
+- `domain` contains **pure** business rules (entities, repository interfaces, usecases). No UI imports.
+- `data` contains models and repository implementations (mocked), and datasources.
+- `presentation` contains UI components/pages, state store, and styling.
+- Domain **must not** depend on data or presentation.
+- Presentation can depend on domain and data (via injection) but keep boundaries clean.
+
+---
+
+## 3) Domain layer (auth feature)
+Create:
+
+### `src/domain/entities/User.ts`
+- A `User` entity with `id`, `name`, `email`.
+
+### `src/domain/repositories/AuthRepository.ts`
+- Interface:
+  - `login(email: string, password: string): Promise<User>`
+  - `logout(): Promise<void>`
+  - `getCurrentUser(): Promise<User | null>`
+
+### `src/domain/usecases/LoginUseCase.ts`
+- Class that receives `AuthRepository` and exposes `execute(email, password)`.
+
+### `src/domain/usecases/LogoutUseCase.ts`
+- Class that receives `AuthRepository` and exposes `execute()`.
+
+### `src/domain/usecases/GetCurrentUserUseCase.ts`
+- Class that receives `AuthRepository` and exposes `execute()`.
+
+---
+
+## 4) Data layer (mock datasource + repository implementation)
+Create:
+
+### `src/data/models/UserModel.ts`
+- Converts between domain `User` and raw objects.
+- **IMPORTANT**: Use plain exported functions instead of classes with only static members (Biome linting rule).
+  - ✅ `export function fromDomain(user: User): UserModelData { ... }`
+  - ❌ `export class UserModel { static fromDomain(...) { ... } }`
+
+### `src/data/datasources/AuthLocalDataSource.ts`
+- Local mock auth implementation using `localStorage` (client-only).
+- Methods: `login`, `logout`, `getCurrentUser`.
+- Store a serialized `UserModel` under a key like `mock_user`.
+
+### `src/data/repositories/AuthRepositoryImpl.ts`
+- Implements `AuthRepository` using `AuthLocalDataSource`.
+
+IMPORTANT:
+- This app must NOT use `/api/*` routes.
+- The “data request” in this scaffold is just local mock; structure it like you would real remote data.
+
+---
+
+## 5) Presentation state (Zustand) + usecase wiring
+Create:
+
+### `src/presentation/state/auth/authStore.ts`
+Requirements:
+- Client-only store (file must start with `"use client";`)
+- Holds:
+  - `user: User | null`
+  - `status: "idle" | "loading" | "authenticated" | "unauthenticated" | "error"`
+  - `error?: string`
+  - Actions:
+    - `init()` (loads current user via usecase)
+    - `login(email, password)`
+    - `logout()`
+- Usecases must be created via a small “composition root” file so the store doesn’t new-up everything inline.
+
+Create:
+
+### `src/core/config/di.ts`
+- Export a tiny set of factories:
+  - `makeAuthRepository()`
+  - `makeLoginUseCase()`, `makeLogoutUseCase()`, `makeGetCurrentUserUseCase()`
+
+Keep it simple (no DI framework). This shows best practice without overengineering.
+
+---
+
+## 6) MUI theme (no inline styling)
+Create:
+
+### `src/presentation/theme/AppTheme.ts`
+- Export `appTheme = createTheme({...})`
+- Define typography, palette, shape, and component defaults.
+
+### `src/presentation/theme/ThemeRegistry.tsx`
+- Client component that provides:
+  - `<ThemeProvider theme={appTheme}>`
+  - `<CssBaseline />`
+
+Wire it in:
+
+### `src/presentation/app/layout.tsx`
+- Import global CSS
+- Wrap children with `ThemeRegistry`
+
+NO `sx` prop and NO `style={{}}`.
+
+---
+
+## 7) UI components (strict segregation, styled components)
+Create these components with **separate files** and styles:
+
+### Layout
+- `src/presentation/components/layout/AppShell/AppShell.tsx`
+- `src/presentation/components/layout/AppShell/AppShell.styles.ts`
+- `AppShell` renders an AppBar + container and a slot for page content.
+- Use `styled()` from MUI for styling (no `sx`).
+- **IMPORTANT**: Only destructure `theme` parameter when actually using theme values (e.g., `theme.spacing()`, `theme.shadows[]`). For static styles, omit the theme parameter: `styled(Component)({...})` instead of `styled(Component)(({ theme }) => ({...}))`.
+- **IMPORTANT**: When using `styled(Typography)`, do NOT use the `component` prop on the styled component. Styled components don't forward the `component` prop correctly. Typography will render the appropriate HTML element based on the `variant` prop.
+
+### Auth UI
+- `src/presentation/components/auth/LoginForm/LoginForm.tsx`
+- `src/presentation/components/auth/LoginForm/LoginForm.styles.ts`
+- Uses MUI TextField/Button.
+- Calls `authStore.login(...)`.
+- **IMPORTANT**: For form elements, use `styled("form")` directly instead of `styled(Box)` with `component="form"` to avoid TypeScript errors.
+  - ✅ `export const StyledForm = styled("form")({...})`
+  - ❌ `export const StyledForm = styled(Box)({...})` with `component="form"` prop
+
+### Common
+- `src/presentation/components/common/Guard/Guard.tsx`
+- `src/presentation/components/common/Guard/Guard.styles.ts`
+- Client component that:
+  - Calls `authStore.init()` once
+  - If unauthenticated, redirects to `/login`
+  - If authenticated, renders children
+- Use `next/navigation` client `useRouter()`.
+
+Also create:
+- `src/presentation/components/common/LoadingState/LoadingState.tsx` (+ styles)
+- `src/presentation/components/common/ErrorState/ErrorState.tsx` (+ styles)
+
+---
+
+## 8) Pages (App Router)
+Create:
+- `src/presentation/app/page.tsx` → simple landing that links to login/dashboard
+  - **CRITICAL**: Must include `"use client"` directive at the top if using MUI styled components
+  - Pages that import `.styles.ts` files using `styled()` must be client components
+- `src/presentation/app/(auth)/login/page.tsx` → renders `AppShell` + `LoginForm`
+  - Already a client component (uses `"use client"` for hooks)
+- `src/presentation/app/(protected)/dashboard/page.tsx` → protected page:
+  - Already a client component (uses `"use client"` for hooks)
+  - Wrap content in `<Guard>`
+  - Show user details
+  - Logout button
+
+**IMPORTANT**: Next.js App Router pages are server components by default. If a page:
+- Uses MUI `styled()` components (via `.styles.ts` imports)
+- Uses React hooks (`useState`, `useEffect`, etc.)
+- Uses client-side libraries (Zustand stores, etc.)
+- Uses browser APIs
+
+Then it MUST start with `"use client"` directive. This is critical for pages that import styled component files.
+
+---
+
+## 9) Storybook setup + mandatory story coverage enforcement
+### Storybook configuration
+**IMPORTANT**: Use Next.js 15 (not 16) for Storybook 8.6.15 compatibility.
+
+**CRITICAL**: Storybook files (`.storybook/*.ts` and story files) must:
+1. Use imports WITHOUT `.js` extensions:
+   - ✅ `import { Component } from "./Component"`
+   - ❌ `import { Component } from "./Component.js"`
+2. For type-only imports, use `import type` (Biome requires this):
+   - ✅ `import type { Meta, StoryObj } from "@storybook/react"` (for type-only usage)
+   - ✅ `import { Component } from "./Component"` (for runtime values)
+   - Use `import type` when imports are only used in type annotations (e.g., `satisfies Meta<...>`, `type Story = StoryObj<...>`)
+   - **Import ordering**: Type imports (`import type`) should come before regular imports
+3. Escape apostrophes in JSX strings:
+   - ✅ Use `&apos;` HTML entity: `there&apos;s no`
+   - ❌ Do NOT use raw apostrophes: `there's no` (causes linting errors)
+   - This applies to all text content within JSX elements in story files
+   
+**NOTE**: While react-docgen-loader historically had issues with `import type`, Biome's `useImportType` rule requires it for type-only imports. Storybook 8.6.15 handles `import type` correctly in story files. Biome will auto-fix import ordering to place type imports first.
+
+Configure `.storybook/main.ts`:
+```typescript
+const config = {
+  stories: ["../src/presentation/components/**/*.stories.@(js|jsx|mjs|ts|tsx)"],
+  addons: [
+    "@storybook/addon-essentials",
+    "@storybook/addon-interactions",
+  ],
+  framework: {
+    name: "@storybook/react-webpack5",
+    options: {},
+  },
+  staticDirs: ["../public"],
+  typescript: {
+    check: false,
+    reactDocgen: false,
+  },
+  webpackFinal: async (config) => {
+    const webpack = require("webpack");
+    const path = require("path");
+    const fs = require("fs");
+
+    // Mock next/navigation for Storybook (components use useRouter hook)
+    config.resolve = config.resolve || {};
+    config.resolve.alias = {
+      ...config.resolve.alias,
+      "next/navigation": path.resolve(__dirname, "./next-navigation-mock.js"),
+    };
+
+    // Ensure TypeScript/TSX files are processed with babel-loader
+    const rules = config.module?.rules || [];
+
+    // Find and update all rules that handle TypeScript files
+    rules.forEach((rule: any) => {
+      if (
+        rule &&
+        rule.test &&
+        (typeof rule.test === "string"
+          ? rule.test.includes("tsx?") || rule.test.includes("ts")
+          : rule.test.toString().includes("tsx?") ||
+            rule.test.toString().includes("ts"))
+      ) {
+        // Find babel-loader in the rule
+        if (rule.use && Array.isArray(rule.use)) {
+          const babelLoader = rule.use.find(
+            (loader: any) =>
+              loader &&
+              (typeof loader === "string"
+                ? loader.includes("babel")
+                : loader.loader?.includes("babel") ||
+                  loader === "babel-loader")
+          );
+          if (babelLoader && typeof babelLoader === "object") {
+            babelLoader.options = babelLoader.options || {};
+            babelLoader.options.presets = [
+              ...(babelLoader.options.presets || []),
+              ["@babel/preset-typescript", { allowNamespaces: true }],
+              ["@babel/preset-react", { runtime: "automatic" }],
+            ];
+          }
+        } else if (rule.loader && rule.loader.includes("babel")) {
+          // Handle single loader case
+          rule.options = rule.options || {};
+          rule.options.presets = [
+            ...(rule.options.presets || []),
+            ["@babel/preset-typescript", { allowNamespaces: true }],
+            ["@babel/preset-react", { runtime: "automatic" }],
+          ];
+        }
+      }
+    });
+
+    // Also ensure babel-loader processes .ts and .tsx files
+    // Add a rule if TypeScript files aren't being handled
+    const hasTsRule = rules.some(
+      (rule: any) =>
+        rule &&
+        rule.test &&
+        (typeof rule.test === "string"
+          ? rule.test.includes("tsx?")
+          : rule.test.toString().includes("tsx?"))
+    );
+
+    if (!hasTsRule) {
+      rules.push({
+        test: /\.(ts|tsx)$/,
+        use: [
+          {
+            loader: require.resolve("babel-loader"),
+            options: {
+              presets: [
+                ["@babel/preset-typescript", { allowNamespaces: true }],
+                ["@babel/preset-react", { runtime: "automatic" }],
+              ],
+            },
+          },
+        ],
+        exclude: /node_modules/,
+      });
+    }
+
+    // Configure resolve to handle .js imports resolving to .ts/.tsx files
+    // This is needed because Next.js uses .js extensions in imports for ESM compatibility
+    config.resolve = config.resolve || {};
+    config.resolve.extensions = [
+      ".ts",
+      ".tsx",
+      ".js",
+      ".jsx",
+      ".json",
+      ...(config.resolve.extensions || []),
+    ];
+
+    // Add plugin to resolve .js imports to .ts/.tsx files
+    config.plugins = config.plugins || [];
+    
+    // Use NormalModuleReplacementPlugin to handle .js -> .ts/.tsx resolution
+    // This allows imports like './Component.js' to resolve to './Component.tsx'
+    config.plugins.push(
+      new webpack.NormalModuleReplacementPlugin(/\.js$/, (resource: any) => {
+        // Only process files in src directory
+        if (!resource.context.includes("src")) {
+          return;
+        }
+
+        // Try to resolve .tsx first, then .ts
+        const tsxPath = resource.request.replace(/\.js$/, ".tsx");
+        const tsPath = resource.request.replace(/\.tsx$/, ".ts").replace(/\.js$/, ".ts");
+        
+        // Get the full path
+        const context = resource.context;
+        const tsxFullPath = path.resolve(context, tsxPath);
+        const tsFullPath = path.resolve(context, tsPath);
+
+        // Check if .tsx file exists
+        if (fs.existsSync(tsxFullPath)) {
+          resource.request = tsxPath;
+          return;
+        }
+
+        // Check if .ts file exists
+        if (fs.existsSync(tsFullPath)) {
+          resource.request = tsPath;
+          return;
+        }
+      })
+    );
+
+    return config;
+  },
+};
+export default config;
+```
+
+**CRITICAL**: In `.storybook/preview.ts` and `.storybook/main.ts`, DO NOT use `import type` - use regular imports or no types:
+```typescript
+// preview.ts - NO import type
+import { StorybookThemeDecorator } from "../src/presentation/theme/StorybookThemeDecorator";
+
+const preview = {
+  parameters: { ... },
+  decorators: [StorybookThemeDecorator],
+};
+export default preview;
+
+// main.ts - NO import type
+const config = {
+  stories: [...],
+  framework: { name: "@storybook/react-webpack5" },
+  ...
+};
+export default config;
+```
+The react-docgen-loader cannot parse `import type` syntax.
+
+**CRITICAL STEPS AFTER INIT**:
+1. Remove example stories: `rm -rf src/stories` (they cause webpack conflicts)
+2. Create `.storybook/next-navigation-mock.js`:
+   - Mock implementation of `next/navigation` hooks (`useRouter`, `usePathname`, etc.)
+   - Required because Storybook doesn't have Next.js App Router context
+   - See example code below
+3. Update `.storybook/main.ts`:
+   - Set `reactDocgen: false` in typescript config
+   - Add webpack alias: `"next/navigation": path.resolve(__dirname, "./next-navigation-mock.js")`
+   - Add `webpackFinal` to configure babel-loader for TypeScript (see full config above)
+   - Add `NormalModuleReplacementPlugin` to resolve `.js` imports to `.ts`/`.tsx` files
+   - Update stories path: `stories: ["../src/presentation/components/**/*.stories.@(js|jsx|mjs|ts|tsx)"]`
+4. Fix `.storybook/preview.ts`: Remove ALL `import type` - use plain imports
+5. Fix `src/presentation/theme/StorybookThemeDecorator.tsx`: Use `import type { ComponentType } from "react"` instead of `import React` when React is only used for types
+6. Update `scripts/storybook/ensure-stories.mjs`: 
+   - Story imports must NOT use `.js` extensions
+   - Story files must NOT use TypeScript types - use plain JavaScript
+7. Install babel dependencies: `pnpm add -D @babel/preset-typescript @babel/preset-react babel-loader @babel/core`
+8. First Storybook run may take 30-60 seconds to compile - this is normal
+9. If you see webpack errors, clear cache: `rm -rf node_modules/.cache .next storybook-static`
+
+**IMPORTANT**: 
+- The `NormalModuleReplacementPlugin` in `webpackFinal` is critical for resolving `.js` imports (used by Next.js for ESM compatibility) to actual `.ts`/`.tsx` source files. Without this, Storybook will fail with "Module not found" errors for component imports.
+- The `next/navigation` mock is required for components that use `useRouter()` or other Next.js navigation hooks. Without it, you'll get "invariant expected app router to be mounted" errors.
+
+**IMPORTANT**: After running `pnpm storybook init`, remove the example stories if they exist:
+```bash
+rm -rf src/stories
+```
+These example stories can cause webpack compilation conflicts.
+
+**NOTE**: If Storybook is already initialized, skip the init step and proceed to configuration.
+
+**CRITICAL**: Create `.storybook/next-navigation-mock.js` to mock Next.js router hooks:
+```javascript
+// Mock implementation of next/navigation for Storybook
+const mockRouter = {
+  push: (href) => console.log(`[Storybook Router Mock] push(${href})`),
+  replace: (href) => console.log(`[Storybook Router Mock] replace(${href})`),
+  prefetch: (href) => console.log(`[Storybook Router Mock] prefetch(${href})`),
+  back: () => console.log(`[Storybook Router Mock] back()`),
+  forward: () => console.log(`[Storybook Router Mock] forward()`),
+  refresh: () => console.log(`[Storybook Router Mock] refresh()`),
+  pathname: "/",
+  query: {},
+  asPath: "/",
+};
+
+export function useRouter() {
+  return mockRouter;
+}
+
+export function usePathname() {
+  return "/";
+}
+
+export function useSearchParams() {
+  return new URLSearchParams();
+}
+
+export function useParams() {
+  return {};
+}
+```
+
+Then add webpack alias in `.storybook/main.ts` webpackFinal:
+```typescript
+// Mock next/navigation for Storybook
+config.resolve = config.resolve || {};
+config.resolve.alias = {
+  ...config.resolve.alias,
+  "next/navigation": path.resolve(__dirname, "./next-navigation-mock.js"),
+};
+```
+
+**CRITICAL**: Create `.storybook/next-navigation-mock.js` to mock Next.js router hooks:
+```javascript
+// Mock implementation of next/navigation for Storybook
+const mockRouter = {
+  push: (href) => console.log(`[Storybook Router Mock] push(${href})`),
+  replace: (href) => console.log(`[Storybook Router Mock] replace(${href})`),
+  prefetch: (href) => console.log(`[Storybook Router Mock] prefetch(${href})`),
+  back: () => console.log(`[Storybook Router Mock] back()`),
+  forward: () => console.log(`[Storybook Router Mock] forward()`),
+  refresh: () => console.log(`[Storybook Router Mock] refresh()`),
+  pathname: "/",
+  query: {},
+  asPath: "/",
+};
+
+export function useRouter() {
+  return mockRouter;
+}
+
+export function usePathname() {
+  return "/";
+}
+
+export function useSearchParams() {
+  return new URLSearchParams();
+}
+
+export function useParams() {
+  return {};
+}
+```
+
+Then add webpack alias in `.storybook/main.ts`:
+```typescript
+config.resolve.alias = {
+  ...config.resolve.alias,
+  "next/navigation": path.resolve(__dirname, "./next-navigation-mock.js"),
+};
+```
+
+### Storybook conventions
+- Each component directory must include a `.stories.tsx` file next to the component:
+  - Example: `LoginForm.stories.tsx`
+- Stories should render component states with MUI theme wrapper.
+
+Create `src/presentation/theme/StorybookThemeDecorator.tsx`:
+- Exports a decorator that wraps stories in ThemeProvider + CssBaseline.
+- Use `import type { ComponentType } from "react"` for the Story parameter type (Biome requires `import type` for type-only imports).
+- **Import ordering**: In non-story files, type imports come after regular imports (Biome auto-sorts: regular imports first, then type imports).
+
+Add to `.storybook/preview.ts`:
+- Use the decorator globally.
+
+### Pre-commit requirement (auto-detect missing stories)
+Create a Node script:
+
+#### `scripts/storybook/ensure-stories.mjs`
+Behavior:
+- Scan:
+  - `src/presentation/components/**/**.tsx`
+- Ignore:
+  - `**/*.stories.tsx`
+  - `**/*.test.tsx`
+  - `**/*.styles.ts`
+  - `**/index.ts`
+- For each component file found:
+  - Determine expected story path next to it: `ComponentName.stories.tsx`
+  - If missing, generate a **stub** story file that imports the component and exports a basic default story.
+- Additionally generate a report file:
+  - `storybook/missing-stories.generated.md`
+  - List newly created story stubs (or missing ones if generation fails)
+
+Make sure this script is idempotent and safe.
+
+Add scripts:
+- `pnpm ensure:stories` to run the script
+- `pnpm storybook` and `pnpm build-storybook`
+
+---
+
+## 10) Husky hooks
+**CRITICAL**: All Husky hooks MUST use `pnpm` commands, NOT `npm`. The hooks will fail with "command not found" errors if they try to use npm.
+
+**CRITICAL PATH ISSUE**: Git hooks run with a minimal PATH that doesn't include user shell configurations (like `.zshrc`, `.bash_profile`, or nvm/node paths). The pre-commit hook must handle this by:
+1. Sourcing common shell profiles (`.zshrc`, `.bash_profile`, `.profile`) to load pnpm into PATH
+2. Falling back to `npx pnpm` if pnpm is still not found
+3. Providing a clear error message if neither works
+
+### Pre-push
+`.husky/pre-push` must run:
+- `pnpm biome check .`
+- Optionally `pnpm build` (you may include, but keep it fast; Biome is mandatory)
+
+**IMPORTANT**: The pre-push hook should also include PATH setup logic (same as pre-commit) to ensure pnpm is available.
+
+### Pre-commit
+`.husky/pre-commit` must run:
+- `pnpm ensure:stories` - Creates missing Storybook story files (warns but doesn't fail commit)
+- `pnpm lint-staged` - Runs Biome checks on staged files (fails commit if unfixable errors)
+
+**IMPORTANT**: The pre-commit hook should include PATH setup logic and proper error handling:
+- `ensure:stories` should warn if there are issues but not fail the commit (stories will be created on next commit)
+- `lint-staged` should fail the commit if there are unfixable linting errors
+- Both commands should use proper error handling to capture exit codes
+```bash
+#!/usr/bin/env sh
+. "$(dirname -- "$0")/_/husky.sh"
+
+# Ensure pnpm is available in PATH
+# Try to source common shell profiles to get pnpm in PATH
+if [ -f "$HOME/.zshrc" ]; then
+  . "$HOME/.zshrc" 2>/dev/null || true
+fi
+if [ -f "$HOME/.bash_profile" ]; then
+  . "$HOME/.bash_profile" 2>/dev/null || true
+fi
+if [ -f "$HOME/.profile" ]; then
+  . "$HOME/.profile" 2>/dev/null || true
+fi
+
+# Function to run pnpm command with error handling
+run_pnpm() {
+  local cmd="$1"
+  local exit_code=0
+  
+  if command -v pnpm >/dev/null 2>&1; then
+    pnpm "$cmd" || exit_code=$?
+  elif command -v npx >/dev/null 2>&1; then
+    npx pnpm "$cmd" || exit_code=$?
+  else
+    echo "Error: pnpm not found. Please ensure pnpm is installed and in PATH." >&2
+    return 1
+  fi
+  
+  return $exit_code
+}
+
+# Run ensure:stories (allow it to fail gracefully - stories will be created on next commit)
+echo "Running ensure:stories..."
+if ! run_pnpm "ensure:stories"; then
+  echo "Warning: ensure:stories had issues. Check the report at storybook/missing-stories.generated.md" >&2
+  # Don't fail the commit - allow it to proceed
+fi
+
+# Run lint-staged (this should fail the commit if there are unfixable linting errors)
+echo "Running lint-staged..."
+if ! run_pnpm "lint-staged"; then
+  echo "Error: lint-staged failed. Please fix the errors above and try again." >&2
+  exit 1
+fi
+```
+
+**IMPORTANT**: After creating the hooks, ensure they are executable:
+```bash
+chmod +x .husky/pre-commit .husky/pre-push
+```
+
+Configure `lint-staged` in `package.json`:
+- For `*.{ts,tsx,js,jsx,json}` run:
+  - `biome check --write --unsafe` (or `biome format --write` + `biome lint`)
+- For `*.md` run:
+  - `prettier --write`
+
+---
+
+## 11) Biome + Prettier config
+Create:
+- `biome.json` tuned for Next.js + React + TypeScript
+- Ensure:
+  - import sorting enabled
+  - unused imports removed where possible
+  - consistent formatting
+
+Create:
+- `.prettierrc` (minimal) and use it only for Markdown and non-code files if desired.
+
+Add scripts in `package.json`:
+- `lint`: `biome check .`
+- `format`: `biome format . --write`
+- `check`: `biome check . --write`
+- `ensure:stories`: `node scripts/storybook/ensure-stories.mjs`
+- `storybook`: `storybook dev -p 6006`
+- `build-storybook`: `storybook build`
+
+---
+
+## 12) Cursor rules file
+Create `.cursorrules` at repo root with strict rules:
+- Enforce layer boundaries
+- No inline styles; no MUI `sx`
+- Keep UI dumb; business logic in usecases
+- File naming:
+  - components: `PascalCase` folder + file
+  - styles: `*.styles.ts`
+- Always add Storybook story for every new component
+- Biome compliance required
+- No Next.js API routes
+
+---
+
+## 13) README.md
+Generate a `README.md` that includes:
+- Tech stack
+- Commands (`pnpm dev`, `pnpm lint`, `pnpm ensure:stories`, `pnpm storybook`)
+- Architecture overview (layer-first)
+- Styling rules (no inline, no sx)
+- How auth mock works
+- Husky behavior
+
+---
+
+## 14) Acceptance checklist (must pass)
+- `pnpm dev` runs with no runtime errors (starts Next.js dev server)
+  - **CRITICAL**: Ensure Tailwind CSS is completely removed (no `@tailwindcss/postcss` in postcss.config.mjs)
+  - PostCSS config should have empty plugins: `plugins: {}`
+  - **CRITICAL**: App directory must exist at `app/` (copied from `src/presentation/app/`)
+  - All imports in `app/` directory must use `@/presentation/...` alias (not relative paths)
+  - `tsconfig.json` paths must be: `"@/*": ["./src/*"]`
+  - **CRITICAL**: Pages that use MUI `styled()` components (via `.styles.ts` imports) MUST have `"use client"` directive at the top
+  - Root route `/` should load without 404 errors
+- `pnpm biome check .` passes (no linting/formatting errors)
+- `pnpm ensure:stories` creates missing stories and report
+- `pnpm storybook` starts and loads component stories (uses `@storybook/react-webpack5` framework)
+- Login flow works (mock):
+  - Login sets user in localStorage
+  - Dashboard is protected by Guard
+  - Logout clears user and redirects to login
+- No `style={{}}` and no `sx={{}}` anywhere in the codebase
+- All files are created in the CURRENT project directory (not a subdirectory)
+
+**Note**: Use `@storybook/react-webpack5` instead of `@storybook/nextjs` to avoid webpack plugin conflicts. The Next.js preset has compatibility issues with Next.js 15+ webpack configuration.
+
+**IMPORTANT**: Storybook files must use imports WITHOUT `.js` extensions (unlike Next.js app code which uses `.js` extensions for ESM compatibility). This is because Storybook's webpack configuration handles TypeScript resolution differently.
+
+---
+
+## 15) Deliverables
+After generating, ensure these exist:
+- Full folder structure under `src/`
+- `.husky/pre-commit`, `.husky/pre-push`
+- `scripts/storybook/ensure-stories.mjs`
+- `biome.json`, `.prettierrc`
+- `.cursorrules`
+- `README.md`
+
+Generate all files and code now.

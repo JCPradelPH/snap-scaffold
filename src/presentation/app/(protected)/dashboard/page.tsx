@@ -1,15 +1,11 @@
 "use client";
 
-import { useRouter } from "next/navigation";
-import { Button, Typography, Box, Paper } from "@mui/material";
-import { AppShell } from "@/presentation/components/layout/AppShell/AppShell";
 import { Guard } from "@/presentation/components/common/Guard/Guard";
+import { AppShell } from "@/presentation/components/layout/AppShell/AppShell";
 import { useAuthStore } from "@/presentation/state/auth/authStore";
-import {
-  StyledPaper,
-  StyledUserInfo,
-  StyledButtonContainer,
-} from "./page.styles";
+import { Box, Button, Paper, Typography } from "@mui/material";
+import { useRouter } from "next/navigation";
+import { StyledButtonContainer, StyledPaper, StyledUserInfo } from "./page.styles";
 
 export default function DashboardPage() {
   const router = useRouter();
@@ -48,4 +44,3 @@ export default function DashboardPage() {
     </Guard>
   );
 }
-

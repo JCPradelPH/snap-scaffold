@@ -1,13 +1,13 @@
 "use client";
 
-import { useState } from "react";
-import { useRouter } from "next/navigation";
 import { TextField, Typography } from "@mui/material";
+import { useRouter } from "next/navigation";
+import { useState } from "react";
 import { useAuthStore } from "../../../state/auth/authStore";
 import {
+  StyledErrorText,
   StyledForm,
   StyledFormContainer,
-  StyledErrorText,
   StyledSubmitButton,
 } from "./LoginForm.styles";
 
@@ -68,4 +68,3 @@ export function LoginForm() {
     </StyledFormContainer>
   );
 }
-

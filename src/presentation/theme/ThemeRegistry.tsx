@@ -1,7 +1,7 @@
 "use client";
 
-import { ThemeProvider } from "@mui/material/styles";
 import CssBaseline from "@mui/material/CssBaseline";
+import { ThemeProvider } from "@mui/material/styles";
 import { appTheme } from "./AppTheme";
 
 interface ThemeRegistryProps {
@@ -16,4 +16,3 @@ export function ThemeRegistry({ children }: ThemeRegistryProps) {
     </ThemeProvider>
   );
 }
-

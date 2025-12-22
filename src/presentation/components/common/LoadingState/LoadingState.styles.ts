@@ -1,5 +1,5 @@
-import { styled } from "@mui/material/styles";
 import { Box } from "@mui/material";
+import { styled } from "@mui/material/styles";
 
 export const StyledContainer = styled(Box)({
   display: "flex",
@@ -8,4 +8,3 @@ export const StyledContainer = styled(Box)({
   minHeight: "200px",
   width: "100%",
 });
-

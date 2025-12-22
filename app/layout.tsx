@@ -1,5 +1,5 @@
-import type { Metadata } from "next";
 import { ThemeRegistry } from "@/presentation/theme/ThemeRegistry";
+import type { Metadata } from "next";
 import "@/presentation/styles/globals.css";
 
 export const metadata: Metadata = {

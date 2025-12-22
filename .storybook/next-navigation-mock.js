@@ -3,9 +3,9 @@ const mockRouter = {
   push: (href) => console.log(`[Storybook Router Mock] push(${href})`),
   replace: (href) => console.log(`[Storybook Router Mock] replace(${href})`),
   prefetch: (href) => console.log(`[Storybook Router Mock] prefetch(${href})`),
-  back: () => console.log(`[Storybook Router Mock] back()`),
-  forward: () => console.log(`[Storybook Router Mock] forward()`),
-  refresh: () => console.log(`[Storybook Router Mock] refresh()`),
+  back: () => console.log("[Storybook Router Mock] back()"),
+  forward: () => console.log("[Storybook Router Mock] forward()"),
+  refresh: () => console.log("[Storybook Router Mock] refresh()"),
   pathname: "/",
   query: {},
   asPath: "/",
@@ -26,4 +26,3 @@ export function useSearchParams() {
 export function useParams() {
   return {};
 }
-

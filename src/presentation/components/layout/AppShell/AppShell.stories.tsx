@@ -29,4 +29,3 @@ export const CustomTitle: Story = {
     children: <div>Dashboard content</div>,
   },
 };
-

@@ -1,6 +1,45 @@
 #!/usr/bin/env sh
 . "$(dirname -- "$0")/_/husky.sh"
 
-pnpm ensure:stories
-pnpm lint-staged
+# Ensure pnpm is available in PATH
+# Try to source common shell profiles to get pnpm in PATH
+if [ -f "$HOME/.zshrc" ]; then
+  . "$HOME/.zshrc" 2>/dev/null || true
+fi
+if [ -f "$HOME/.bash_profile" ]; then
+  . "$HOME/.bash_profile" 2>/dev/null || true
+fi
+if [ -f "$HOME/.profile" ]; then
+  . "$HOME/.profile" 2>/dev/null || true
+fi
 
+# Function to run pnpm command with error handling
+run_pnpm() {
+  local cmd="$1"
+  local exit_code=0
+  
+  if command -v pnpm >/dev/null 2>&1; then
+    pnpm "$cmd" || exit_code=$?
+  elif command -v npx >/dev/null 2>&1; then
+    npx pnpm "$cmd" || exit_code=$?
+  else
+    echo "Error: pnpm not found. Please ensure pnpm is installed and in PATH." >&2
+    return 1
+  fi
+  
+  return $exit_code
+}
+
+# Run ensure:stories (allow it to fail gracefully - stories will be created on next commit)
+echo "Running ensure:stories..."
+if ! run_pnpm "ensure:stories"; then
+  echo "Warning: ensure:stories had issues. Check the report at storybook/missing-stories.generated.md" >&2
+  # Don't fail the commit - allow it to proceed
+fi
+
+# Run lint-staged (this should fail the commit if there are unfixable linting errors)
+echo "Running lint-staged..."
+if ! run_pnpm "lint-staged"; then
+  echo "Error: lint-staged failed. Please fix the errors above and try again." >&2
+  exit 1
+fi

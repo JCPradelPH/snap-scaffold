@@ -1,5 +1,5 @@
+import { Box, Button, Typography } from "@mui/material";
 import { styled } from "@mui/material/styles";
-import { Box, Typography, Button } from "@mui/material";
 
 export const StyledFormContainer = styled(Box)(({ theme }) => ({
   display: "flex",
@@ -23,4 +23,3 @@ export const StyledErrorText = styled(Typography)(({ theme }) => ({
 export const StyledSubmitButton = styled(Button)(({ theme }) => ({
   marginTop: theme.spacing(2),
 }));
-

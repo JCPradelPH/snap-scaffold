@@ -1,5 +1,5 @@
-import type { AuthRepository } from "../repositories/AuthRepository";
 import type { User } from "../entities/User";
+import type { AuthRepository } from "../repositories/AuthRepository";
 
 export class LoginUseCase {
   constructor(private readonly authRepository: AuthRepository) {}
@@ -8,4 +8,3 @@ export class LoginUseCase {
     return this.authRepository.login(email, password);
   }
 }
-

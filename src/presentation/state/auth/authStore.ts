@@ -1,12 +1,12 @@
 "use client";
 
 import { create } from "zustand";
-import type { User } from "../../../domain/entities/User";
 import {
+  makeGetCurrentUserUseCase,
   makeLoginUseCase,
   makeLogoutUseCase,
-  makeGetCurrentUserUseCase,
 } from "../../../core/config/di";
+import type { User } from "../../../domain/entities/User";
 
 interface AuthState {
   user: User | null;
@@ -68,4 +68,3 @@ export const useAuthStore = create<AuthState>((set) => ({
     }
   },
 }));
-

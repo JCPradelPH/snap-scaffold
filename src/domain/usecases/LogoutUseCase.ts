@@ -7,4 +7,3 @@ export class LogoutUseCase {
     return this.authRepository.logout();
   }
 }
-

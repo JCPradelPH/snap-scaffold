@@ -1,8 +1,8 @@
 "use client";
 
-import Link from "next/link";
 import { Button, Typography } from "@mui/material";
-import { StyledContainer, StyledButtonContainer } from "./page.styles";
+import Link from "next/link";
+import { StyledButtonContainer, StyledContainer } from "./page.styles";
 
 export default function Home() {
   return (
@@ -28,4 +28,3 @@ export default function Home() {
     </StyledContainer>
   );
 }
-

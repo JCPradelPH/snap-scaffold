@@ -1,7 +1,7 @@
 "use client";
 
-import { AppShell } from "@/presentation/components/layout/AppShell/AppShell";
 import { LoginForm } from "@/presentation/components/auth/LoginForm/LoginForm";
+import { AppShell } from "@/presentation/components/layout/AppShell/AppShell";
 
 export default function LoginPage() {
   return (
@@ -10,4 +10,3 @@ export default function LoginPage() {
     </AppShell>
   );
 }
-
