@@ -1,26 +1,54 @@
 {
-  "name": "2",
-  "version": "0.1.0",
-  "private": true,
-  "scripts": {
-    "dev": "next dev",
-    "build": "next build",
-    "start": "next start",
-    "lint": "eslint"
-  },
-  "dependencies": {
-    "next": "16.1.0",
-    "react": "19.2.3",
-    "react-dom": "19.2.3"
-  },
-  "devDependencies": {
-    "@tailwindcss/postcss": "^4",
-    "@types/node": "^20",
-    "@types/react": "^19",
-    "@types/react-dom": "^19",
-    "eslint": "^9",
-    "eslint-config-next": "16.1.0",
-    "tailwindcss": "^4",
-    "typescript": "^5"
-  }
+	"name": "2",
+	"version": "0.1.0",
+	"private": true,
+	"scripts": {
+		"dev": "next dev",
+		"build": "next build",
+		"start": "next start",
+		"lint": "biome check .",
+		"format": "biome format . --write",
+		"check": "biome check . --write",
+		"ensure:stories": "node scripts/storybook/ensure-stories.mjs",
+		"storybook": "storybook dev -p 6006",
+		"build-storybook": "storybook build"
+	},
+	"dependencies": {
+		"next": "15.2.3",
+		"react": "19.2.3",
+		"react-dom": "19.2.3",
+		"@mui/material": "^6.1.9",
+		"@mui/icons-material": "^6.1.9",
+		"@emotion/react": "^11.14.0",
+		"@emotion/styled": "^11.14.0",
+		"zustand": "^5.0.2"
+	},
+	"devDependencies": {
+		"@types/node": "^20",
+		"@types/react": "^19",
+		"@types/react-dom": "^19",
+		"typescript": "^5",
+		"@biomejs/biome": "^1.9.4",
+		"prettier": "^3.4.2",
+		"husky": "^9.1.7",
+		"lint-staged": "^15.2.11",
+		"storybook": "^8.6.15",
+		"@storybook/react-webpack5": "^8.6.15",
+		"@storybook/addon-essentials": "^8.6.15",
+		"@storybook/addon-interactions": "^8.6.15",
+		"@storybook/test": "^8.6.15",
+		"eslint-config-next": "15.2.3",
+		"@babel/preset-typescript": "^7.26.0",
+		"@babel/preset-react": "^7.26.0",
+		"babel-loader": "^9.2.1",
+		"@babel/core": "^7.26.0"
+	},
+	"lint-staged": {
+		"*.{ts,tsx,js,jsx,json}": [
+			"biome check --write --unsafe"
+		],
+		"*.md": [
+			"prettier --write"
+		]
+	}
 }

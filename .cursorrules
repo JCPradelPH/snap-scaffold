@@ -1,0 +1,91 @@
+# Clean Architecture Rules
+
+## Architecture Layers
+
+This project follows Clean Architecture with layer-first organization:
+
+- **domain/**: Pure business logic (entities, repository interfaces, usecases). NO UI imports.
+- **data/**: Data models, datasources, and repository implementations. Can depend on domain.
+- **presentation/**: UI components, pages, state stores, and styling. Can depend on domain and data.
+- **core/**: Shared utilities, config, errors, types. Can be used by any layer.
+
+### Layer Boundaries
+- Domain MUST NOT depend on data or presentation layers.
+- Presentation can depend on domain and data (via dependency injection).
+- Keep boundaries clean - use interfaces in domain, implementations in data.
+
+## Styling Rules
+
+**CRITICAL**: NO inline styling allowed.
+
+- ❌ DO NOT use `style={{...}}`
+- ❌ DO NOT use MUI `sx={{...}}` prop
+- ✅ Use `styled()` components from MUI (`@emotion/styled`)
+- ✅ Use CSS Modules for complex styles if needed
+- ✅ For HTML form elements, use `styled("form")` directly instead of `styled(Box)` with `component="form"`
+
+### Styled Component Guidelines
+- Only include `theme` parameter when actually using theme values: `styled(Component)({...})` for static styles, `styled(Component)(({ theme }) => ({...}))` when using theme values
+- When using `styled(Typography)`, do NOT use the `component` prop on the styled component
+- Create separate `.styles.ts` files for component styles
+
+## File Naming
+
+- Components: `PascalCase` folder + file (e.g., `LoginForm/LoginForm.tsx`)
+- Styles: `*.styles.ts` (e.g., `LoginForm.styles.ts`)
+- Stories: `*.stories.tsx` (e.g., `LoginForm.stories.tsx`)
+
+## Component Structure
+
+Each component should have:
+- Component file: `ComponentName.tsx`
+- Styles file: `ComponentName.styles.ts`
+- Story file: `ComponentName.stories.tsx` (mandatory for all components)
+
+## State Management
+
+- Use **Zustand** for client-side state management
+- Keep UI components "dumb" - business logic belongs in usecases
+- State stores should use usecases from domain layer via DI (core/config/di.ts)
+
+## Next.js App Router
+
+- Pages that use MUI `styled()` components MUST have `"use client"` directive at the top
+- Pages that use React hooks MUST have `"use client"` directive
+- All imports in `app/` directory must use `@/presentation/...` alias (not relative paths)
+- NO Next.js API Routes / Route Handlers for app data requests (use mock datasources)
+
+## Storybook
+
+- Every component MUST have a `.stories.tsx` file
+- Story files must use imports WITHOUT `.js` extensions
+- Use `import type` for type-only imports (Biome requirement)
+- Escape apostrophes in JSX strings: use `&apos;` instead of `'`
+- Story files should import components without `.js` extensions
+
+## Code Quality
+
+- **Biome** is the primary linter/formatter (ESLint exists but Biome takes precedence)
+- Run `pnpm check` before committing
+- All code must pass Biome checks
+- Use `import type` for type-only imports (Biome `useImportType` rule)
+
+## Testing
+
+- Storybook is used for component documentation and testing
+- No unit tests required beyond Storybook stories
+
+## Git Hooks
+
+- Pre-commit: Runs `ensure:stories` and `lint-staged`
+- Pre-push: Runs `biome check .`
+
+## Dependencies
+
+- Package manager: **pnpm**
+- Next.js: **15.x** (required for Storybook compatibility)
+- React: **19.x**
+- MUI: Latest stable
+- Zustand: Latest stable
+- Biome: Latest stable
+
