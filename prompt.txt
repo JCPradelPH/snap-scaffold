@@ -692,25 +692,27 @@ Add scripts:
 - `pnpm ensure:stories` - Creates missing Storybook story files (warns but doesn't fail commit)
 - `pnpm lint-staged` - Runs Biome checks on staged files (fails commit if unfixable errors)
 
+**CRITICAL**: Husky runs hooks with `sh -e` which exits immediately on any error. The hook must:
+1. Use `set +e` at the start to prevent premature exits
+2. Wrap shell profile sourcing in subshells with `|| true` to prevent errors from affecting the script
+3. Handle errors explicitly for each command
+4. Re-enable `set -e` at the end if needed
+
 **IMPORTANT**: The pre-commit hook should include PATH setup logic and proper error handling:
 - `ensure:stories` should warn if there are issues but not fail the commit (stories will be created on next commit)
 - `lint-staged` should fail the commit if there are unfixable linting errors
 - Both commands should use proper error handling to capture exit codes
 ```bash
 #!/usr/bin/env sh
+set +e  # Don't exit on error immediately - we'll handle errors ourselves
 . "$(dirname -- "$0")/_/husky.sh"
 
 # Ensure pnpm is available in PATH
 # Try to source common shell profiles to get pnpm in PATH
-if [ -f "$HOME/.zshrc" ]; then
-  . "$HOME/.zshrc" 2>/dev/null || true
-fi
-if [ -f "$HOME/.bash_profile" ]; then
-  . "$HOME/.bash_profile" 2>/dev/null || true
-fi
-if [ -f "$HOME/.profile" ]; then
-  . "$HOME/.profile" 2>/dev/null || true
-fi
+# Use subshells to prevent any errors from affecting the main script
+(if [ -f "$HOME/.zshrc" ]; then . "$HOME/.zshrc" 2>/dev/null; fi) || true
+(if [ -f "$HOME/.bash_profile" ]; then . "$HOME/.bash_profile" 2>/dev/null; fi) || true
+(if [ -f "$HOME/.profile" ]; then . "$HOME/.profile" 2>/dev/null; fi) || true
 
 # Function to run pnpm command with error handling
 run_pnpm() {
@@ -731,10 +733,10 @@ run_pnpm() {
 
 # Run ensure:stories (allow it to fail gracefully - stories will be created on next commit)
 echo "Running ensure:stories..."
-if ! run_pnpm "ensure:stories"; then
+run_pnpm "ensure:stories" || {
   echo "Warning: ensure:stories had issues. Check the report at storybook/missing-stories.generated.md" >&2
   # Don't fail the commit - allow it to proceed
-fi
+}
 
 # Run lint-staged (this should fail the commit if there are unfixable linting errors)
 echo "Running lint-staged..."
@@ -742,7 +744,15 @@ if ! run_pnpm "lint-staged"; then
   echo "Error: lint-staged failed. Please fix the errors above and try again." >&2
   exit 1
 fi
+
+set -e  # Re-enable exit on error for the rest of the script
 ```
+
+**CRITICAL NOTES**:
+- `set +e` at the start prevents Husky's `sh -e` from exiting on errors from shell profile sourcing
+- Shell profile sourcing is wrapped in subshells `(...) || true` to prevent any errors from affecting the main script
+- `ensure:stories` uses `|| { ... }` to handle errors gracefully without failing the commit
+- `lint-staged` will fail the commit if there are unfixable linting errors
 
 **IMPORTANT**: After creating the hooks, ensure they are executable:
 ```bash
