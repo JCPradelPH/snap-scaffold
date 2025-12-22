@@ -4,10 +4,32 @@ set +e  # Don't exit on error immediately - we'll handle errors ourselves
 
 # Ensure pnpm is available in PATH
 # Try to source common shell profiles to get pnpm in PATH
-# Use a subshell to prevent any errors from affecting the main script
-(if [ -f "$HOME/.zshrc" ]; then . "$HOME/.zshrc" 2>/dev/null; fi) || true
-(if [ -f "$HOME/.bash_profile" ]; then . "$HOME/.bash_profile" 2>/dev/null; fi) || true
-(if [ -f "$HOME/.profile" ]; then . "$HOME/.profile" 2>/dev/null; fi) || true
+# Source in main shell context (not subshell) so PATH changes persist
+if [ -f "$HOME/.nvm/nvm.sh" ]; then
+  . "$HOME/.nvm/nvm.sh" 2>/dev/null || true
+fi
+if [ -f "$HOME/.zshrc" ]; then
+  . "$HOME/.zshrc" 2>/dev/null || true
+fi
+if [ -f "$HOME/.bash_profile" ]; then
+  . "$HOME/.bash_profile" 2>/dev/null || true
+fi
+if [ -f "$HOME/.profile" ]; then
+  . "$HOME/.profile" 2>/dev/null || true
+fi
+
+# Try to find pnpm in common locations if not in PATH
+if ! command -v pnpm >/dev/null 2>&1; then
+  # Check nvm node versions for pnpm
+  if [ -d "$HOME/.nvm/versions/node" ]; then
+    for node_dir in "$HOME/.nvm/versions/node"/*/bin; do
+      if [ -f "$node_dir/pnpm" ]; then
+        export PATH="$node_dir:$PATH"
+        break
+      fi
+    done
+  fi
+fi
 
 # Function to run pnpm command with error handling
 run_pnpm() {
